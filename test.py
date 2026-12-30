@@ -14,7 +14,6 @@ BACKGROUND = (0, 0, 0)
 SEED = 31
 VIEW_WIDTH = 1.0
 
-# Animation & blooming settings
 FPS = 24
 LOOP_SECONDS = 5.0
 BLOOM_STAGGER = (0.14, 0.10, 0.08, 0.12, 0.04, 0.00, 0.03, 0.06)
@@ -40,7 +39,6 @@ PETAL_LAYERS = {
     BUD: ((1.00, 5, 48, -12, 0), (0.94, 5, 46, -22, 0), (0.60, 5, 56, -24, 1)),
     HALF: ((1.00, 7, 68, 34, 0), (0.80, 6, 54, 14, 0), (0.35, 5, 74, 2, 1)),
 }
-# Tight closed-bud bend angles (low, high) used when bloom = 0.0
 CLOSED_ANGLES = (34.0, -38.0)
 
 PETAL_WIDTH, PETAL_RUFFLE, PETAL_CUP = 0.27, 0.055, 0.22
@@ -287,7 +285,6 @@ def palette_color(palette, s: np.ndarray) -> np.ndarray:
 
 
 def bloom_envelope(t: float, delay: float = 0.0) -> float:
-    """Seamless blooming curve over t in [0, 1): tight bud -> unfurl -> full bloom hold -> gently close."""
     u = (t - delay) % 1.0
     open_up = float(smoothstep(0.03, 0.44, u))
     close_down = 1.0 - float(smoothstep(0.72, 0.98, u))
@@ -295,7 +292,6 @@ def bloom_envelope(t: float, delay: float = 0.0) -> float:
 
 
 def flower_motion(t: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Compute looping sway shifts, tilt angles, warmth pulse, and per-flower bloom progress in [0, 1]."""
     blooms = np.array([bloom_envelope(t, d) for d in BLOOM_STAGGER], np.float32)
     phase = TAU * t + np.array(FLOWER_PHASES, np.float32)
     sway_scale = 0.45 + 0.55 * blooms
@@ -339,7 +335,6 @@ class Flower:
         self.rebuild(1.0)
 
     def rebuild(self, bloom: float) -> None:
-        """Rasterize the 3D flower at a given bloom progress in [0.0 (tight bud), 1.0 (full bloom)]."""
         bloom = float(np.clip(bloom, 0.0, 1.0))
         if abs(bloom - self._last_bloom) < 1e-3 and self.layers is not None:
             return
@@ -354,7 +349,6 @@ class Flower:
         layers = PETAL_LAYERS[self.form]
         n_layers = max(1, len(layers) - 1)
         for level, (layer, count, low, high, calyx) in enumerate(layers):
-            # Outer petals open first, inner petals follow slightly behind
             layer_delay = 0.22 * (level / n_layers) if not calyx else 0.0
             b = float(smoothstep(layer_delay, min(1.0, layer_delay + 0.78), bloom))
             if calyx:
